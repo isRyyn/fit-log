@@ -12,7 +12,7 @@ export function calcExerciseVolume(sets) {
   }, 0);
 }
 
-function computeStats(workouts) {
+export function computeStats(workouts) {
   const today = new Date();
   const year = today.getFullYear();
   const month = today.getMonth();

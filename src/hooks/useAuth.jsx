@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { onUserChanged, signInWithGoogle, signOutUser, signInAnon, signUpWithEmail, signInWithEmail } from '../lib/firebase.js';
+import { ensureUserProfile } from '../db/friends.js';
 
 const AuthContext = createContext(null);
 
@@ -11,6 +12,9 @@ export function AuthProvider({ children }) {
     const unsubscribe = onUserChanged((currentUser) => {
       setUser(currentUser);
       setLoading(false);
+      if (currentUser && !currentUser.isAnonymous) {
+        ensureUserProfile(currentUser).catch(console.error);
+      }
     });
     return unsubscribe;
   }, []);

@@ -9,7 +9,7 @@ function formatDuration(mins, secs) {
   return `${String(mins ?? 0).padStart(2,'0')}:${String(secs ?? 0).padStart(2,'0')}`;
 }
 
-export default function WorkoutLog({ workouts, onDelete, onEdit, onReorder, loading }) {
+export default function WorkoutLog({ workouts, onDelete, onEdit, onReorder, loading, readOnly = false }) {
   const [deletingId, setDeletingId] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
@@ -51,6 +51,7 @@ export default function WorkoutLog({ workouts, onDelete, onEdit, onReorder, load
             <div className="workout-entry__header">
 
               {/* Reorder arrows */}
+              {!readOnly && (
               <div className="workout-entry__reorder">
                 <button
                   className="workout-entry__reorder-btn"
@@ -64,7 +65,7 @@ export default function WorkoutLog({ workouts, onDelete, onEdit, onReorder, load
                   disabled={isLast}
                   title="Move down"
                 >▼</button>
-              </div>
+              </div> )}
 
               <div className="workout-entry__content">
                 <div className="workout-entry__title-row">
@@ -100,16 +101,16 @@ export default function WorkoutLog({ workouts, onDelete, onEdit, onReorder, load
                 )}
               </div>
 
-              <div className="workout__actions">
+              {!readOnly && (<div className="workout__actions">
                 <button onClick={() => onEdit(w)} className="workout-entry__btn workout-entry__btn--edit" />
                 <button onClick={() => handleDeleteClick(w.id)} disabled={deleting} className="workout-entry__btn workout-entry__btn--delete" />
-              </div>
+              </div>)}
             </div>
           </div>
         );
       })}
 
-      {confirmDelete && (
+      {!readOnly && confirmDelete && (
         <div className="modal-overlay" onClick={() => setConfirmDelete(null)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">Delete Workout?</h3>

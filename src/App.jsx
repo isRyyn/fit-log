@@ -14,13 +14,16 @@ import PRToast from './components/PRToast.jsx';
 import { usePersonalRecords, PR_EXERCISES } from './hooks/usePersonalRecords.js';
 import ExerciseHistory from './components/ExerciseHistory.jsx';
 import WorkoutSearch from './components/WorkoutSearch.jsx';
+import FriendsPage from './components/FriendsPage.jsx';
+import FriendProfile from './components/FriendProfile.jsx';
+import { useFriends } from './hooks/useFriends.js';
 import './styles/App.css';
 import './styles/common.css';
 import { quantum } from 'ldrs';
 
 quantum.register();
 
-const TAB = { LOG: 'log', ADD: 'add', PROFILE: 'profile', HISTORY: 'history', SEARCH: 'search' };
+const TAB = { LOG: 'log', ADD: 'add', PROFILE: 'profile', HISTORY: 'history', SEARCH: 'search', FRIENDS: 'friends', FRIEND_PROFILE: 'friend-profile' };
 
 export default function App() {
   const { user, logout, isAuthenticated, loading: authLoading } = useAuth();
@@ -31,6 +34,8 @@ export default function App() {
   const [weightOpen, setWeightOpen] = useState(false);
   const [sleepOpen, setSleepOpen] = useState(false);
   const { records, saveRecord } = usePersonalRecords();
+  const friendsApi = useFriends();
+  const [activeFriend, setActiveFriend] = useState(null);
   const [editingWorkout, setEditingWorkout] = useState(null);
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
@@ -88,6 +93,10 @@ export default function App() {
         <img src="/header-logo.png" alt="Fit Log" className="app__header-logo" />
         <button onClick={() => setTab(TAB.SEARCH)} className="app__header-search-btn" title="Search">
           <i className="fa-solid fa-magnifying-glass" />
+        </button>
+        <button onClick={() => setTab(TAB.FRIENDS)} className="app__header-search-btn friends-header-btn" title="Friends">
+            <i className="fa-solid fa-user-group" />
+            {friendsApi.incoming.length > 0 && <span className="friends-badge">{friendsApi.incoming.length}</span>}
         </button>
         <div className="app__header-menu-wrapper" ref={menuRef}>
           <button onClick={() => setShowMenu(!showMenu)} className="app__header-menu-btn" title="Menu">
@@ -199,6 +208,19 @@ export default function App() {
       {tab === TAB.SEARCH && (
         <WorkoutSearch onBack={() => setTab(TAB.LOG)} onNavigate={(date) => { setDate(date); setTab(TAB.LOG); }} />
       )}
+
+      {tab === TAB.FRIENDS && (
+        <FriendsPage
+            friendsApi={friendsApi}
+            onBack={() => setTab(TAB.LOG)}
+            onOpenProfile={(f) => { setActiveFriend(f); setTab(TAB.FRIEND_PROFILE); }}
+        />
+      )}
+
+      {tab === TAB.FRIEND_PROFILE && activeFriend && (
+        <FriendProfile friend={activeFriend} friendsApi={friendsApi} onBack={() => setTab(TAB.FRIENDS)} />
+      )}
+
 
       {tab === TAB.HISTORY && (
         <ExerciseHistory exerciseName={historyExercise} onBack={() => { setTab(TAB.ADD); }} />
