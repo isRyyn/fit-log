@@ -4,6 +4,9 @@ import { computeStats } from '../hooks/useWorkoutStats.js';
 import WorkoutLog from './WorkoutLog.jsx';
 import Avatar from './Avatar.jsx';
 import '../styles/Friends.css';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../lib/firebase.js';
+import { PR_EXERCISES } from '../hooks/usePersonalRecords.js';
 
 const PAGE = 14;
 
@@ -12,6 +15,17 @@ function formatDay(dateStr) {
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', {
     weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
   });
+}
+
+function daysSince(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((today - new Date(y, m - 1, d)) / 86400000);
+  if (diff <= 0) return 'today';
+  if (diff === 1) return '1 day ago';
+  return `${diff} days ago`;
 }
 
 const bySortOrder = (a, b) => (a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity);
@@ -27,6 +41,19 @@ export default function FriendProfile({ friend, friendsApi, onBack }) {
   const [error, setError] = useState('');
   const [expanded, setExpanded] = useState(null);
   const [visible, setVisible] = useState(PAGE);
+  const [prs, setPrs] = useState({});
+
+    useEffect(() => {
+    if (revoked) return undefined;
+    const unsubscribe = onSnapshot(
+        doc(db, 'personalRecords', `${friend.uid}_prs`),
+        (snap) => setPrs(snap.exists() ? snap.data().records || {} : {}),
+        (e) => console.error(e),
+    );
+    return unsubscribe;
+    }, [friend.uid, revoked]);
+
+    const hasPrs = PR_EXERCISES.some((ex) => prs[ex]);  
 
   useEffect(() => {
     if (revoked) return undefined;
@@ -87,14 +114,29 @@ export default function FriendProfile({ friend, friendsApi, onBack }) {
           <p className="fr__empty">{shown.displayName} hasn't logged any workouts yet.</p>
         )}
 
+        {hasPrs && (
+        <>
+            <p className="fr__section-label">Personal records</p>
+            <div className="fr__card">
+            {PR_EXERCISES.map((ex) => (
+                <div key={ex} className="fp__pr-row">
+                <span className="fp__pr-name">{ex}</span>
+                {prs[ex] ? (
+                    <span className="fp__pr-value">
+                    <b>{prs[ex].weight}kg × {prs[ex].reps}</b>
+                    <span className="fr__sub">{daysSince(prs[ex].date)}</span>
+                    </span>
+                ) : (
+                    <span className="fr__sub">—</span>
+                )}
+                </div>
+            ))}
+                </div>
+            </>
+)}
+
         {!loading && workouts.length > 0 && (
           <>
-            <div className="fp__stats">
-              <div className="fp__stat"><span className="fp__stat-value">{stats.allActiveDays.size}</span><span className="fp__stat-label">Workout days</span></div>
-              <div className="fp__stat"><span className="fp__stat-value">{stats.daysThisMonth}</span><span className="fp__stat-label">Days this month</span></div>
-              <div className="fp__stat"><span className="fp__stat-value">{stats.longestStreak}</span><span className="fp__stat-label">Longest streak</span></div>
-              <div className="fp__stat"><span className="fp__stat-value">{stats.totalWorkouts}</span><span className="fp__stat-label">Exercises logged</span></div>
-            </div>
 
             {stats.titleSummary.length > 0 && (
               <div className="fr__card">
